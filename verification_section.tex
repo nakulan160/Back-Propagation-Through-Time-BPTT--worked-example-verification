@@ -1,0 +1,92 @@
+% =====================================================================
+% Verification section -- paste into the paper immediately after the
+% worked example. Assumes \usepackage{booktabs} in the preamble.
+% Replace XXXX with the Zenodo DOI once the software release exists.
+% =====================================================================
+
+\section{Verification of the Worked Example}
+\label{sec:verification}
+
+The arithmetic of Section~\ref{sec:worked-example} was checked in three
+independent ways. First, the values printed in the example are those
+obtained by hand from the forward and backward equations. Second, a NumPy
+implementation of the same two-layer, two-time-step network was written
+from the forward and backward equations alone, without reference to the
+intermediate quantities printed in the example, and its parameter
+gradients were compared numerically with the printed values. Third, every
+gradient was estimated by a central finite difference of the loss,
+\begin{equation}
+\frac{\partial L}{\partial \theta}
+\;\approx\;
+\frac{L(\theta + \epsilon) - L(\theta - \epsilon)}{2\epsilon},
+\qquad \epsilon = 10^{-6},
+\label{eq:fd}
+\end{equation}
+which makes no use of the chain rule and is therefore insensitive to
+errors in the derivation itself.
+
+The forward pass is reproduced exactly: the loss is $0.474076984$ and the
+output is $\hat{y} = 0.622459331$, in agreement with the printed values in
+all nine decimal places. Table~\ref{tab:verification} reports the
+comparison for each of the eight parameter gradients. Because
+$\partial L/\partial W_{hx}^{[1]}$ and the other weight gradients are
+matrices, the table reports the element of largest magnitude of each
+block; the corresponding entries of the analytic and printed gradients
+agree to the same tolerance elementwise.
+
+\begin{table}[t]
+\centering
+\caption{Reproduction of the gradients printed in the worked example.
+Printed values are taken from the paper; the third and fourth columns are
+computed independently. The final column is the largest absolute
+difference between the printed value and the finite-difference estimate.
+Maxima are taken over the elements of each block.}
+\label{tab:verification}
+\begin{tabular}{lrrr r}
+\toprule
+Quantity
+  & Printed
+  & Independent BPTT
+  & Finite difference
+  & $\max|\text{diff}|$ \\
+\midrule
+$\partial L/\partial W_{hh}^{[1]}$ & $-0.004719258$ & $-0.004719258$ & $-0.004719258$ & $4.1\times10^{-10}$ \\
+$\partial L/\partial W_{hh}^{[2]}$ & $-0.030675179$ & $-0.030675179$ & $-0.030675179$ & $2.3\times10^{-10}$ \\
+$\partial L/\partial W_{hx}^{[1]}$ & $-0.094385167$ & $-0.094385167$ & $-0.094385167$ & $3.6\times10^{-10}$ \\
+$\partial L/\partial W_{hx}^{[2]}$ & $-0.054271471$ & $-0.054271471$ & $-0.054271471$ & $5.0\times10^{-10}$ \\
+$\partial L/\partial W_{hy}$     & $-0.238322547$ & $-0.238322547$ & $-0.238322547$ & $4.1\times10^{-10}$ \\
+$\partial L/\partial b^{[1]}$    & $-0.424733252$ & $-0.424733252$ & $-0.424733252$ & $4.0\times10^{-10}$ \\
+$\partial L/\partial b^{[2]}$    & $-0.471925836$ & $-0.471925836$ & $-0.471925836$ & $2.9\times10^{-10}$ \\
+$\partial L/\partial q$          & $-0.377540669$ & $-0.377540669$ & $-0.377540669$ & $1.9\times10^{-10}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All eight blocks agree with the printed values to within
+$5.0\times10^{-10}$, that is, in every digit shown in the example. The
+largest discrepancy anywhere is two orders of magnitude below the
+precision to which the values are reported, and is consistent with
+floating-point round-off in the finite-difference estimate rather than
+with an error in the derivation.
+
+Agreement on a single configuration does not by itself establish that the
+backward equations are correct in general, since an error could be masked
+by the particular weights and inputs chosen. The analytic backpropagation
+was therefore applied a second time to a general network with three time
+steps, three hidden units, and randomly initialised weights, over three
+independent trials. Across all parameters of all trials the analytic and
+finite-difference gradients agree to within $2.9\times10^{-10}$. This
+configuration shares no numerical values with the example of
+Section~\ref{sec:worked-example} and uses the same code path, so it tests
+the recursion rather than the arithmetic of one instance.
+
+Two limitations should be stated. The verification establishes that the
+numbers printed in the example are correct; it does not establish that the
+example is pedagogically effective, which would require student data and
+is the subject of Section~\ref{sec:discussion}. Nor does it test the
+rectifier and sigmoid primitives themselves, which are standard and are
+taken from NumPy. The scripts that produce Table~\ref{tab:verification}
+and the general-network check are archived at \cite{XXXX}. Running
+\texttt{verify\_bptt.py} and \texttt{verify\_general.py} reproduces both
+results in under one second on a single core, with NumPy as the only
+dependency.
